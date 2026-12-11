@@ -24,7 +24,10 @@ app: a **FastAPI** Python service does the retrieval + generation, and a
 - **Guardrail:** the LLM answers **only** from retrieved context; off-topic
   questions (cosine score below the threshold) are refused rather than
   hallucinated.
-- **LLM:** `gpt-oss-20b` via Groq (free tier, OpenAI-compatible API), streamed to the browser word-by-word.
+- **LLM:** `openai/gpt-oss-20b` via **Groq** (free tier, OpenAI-compatible
+  API). The answer is generated in one call and streamed to the browser
+  word-by-word. Model and provider are set by environment variables
+  (`LLM_MODEL`, `LLM_BASE_URL`), so they can be swapped without code changes.
 - **Knowledge base:** `backend/data/Center_Desk_Manual.csv` (220 Q&A entries).
 
 ## Repository layout
@@ -106,10 +109,12 @@ Two layers:
 cd backend
 python -m eval.run_eval                         # retrieval + guardrail (free)
 python -m eval.run_eval --judge                 # + OpenAI-judged generation
-python -m eval.run_eval --judge --judge-provider groq # judge with the free model instead
+python -m eval.run_eval --judge --judge-provider groq  # judge with the free model instead
 ```
 
-Latest results (30 in-scope, 6 out-of-scope):
+Latest results (30 in-scope, 6 out-of-scope). Generation scores were measured
+with the previous generator (Llama 3.1 8B on HF Inference) and have not yet been
+re-run on `gpt-oss-20b`; retrieval and guardrail scores don't depend on the LLM.
 
 | Metric | Score |
 |---|---|
