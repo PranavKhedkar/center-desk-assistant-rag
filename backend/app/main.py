@@ -6,7 +6,7 @@ Endpoints:
 
 The frontend (Next.js) calls /chat and renders tokens as they arrive. We make a
 single non-streaming LLM call and then stream the finished text to the browser
-word-by-word. Upstream token-streaming from the free HF Inference API proved
+word-by-word. Upstream token-streaming from the free LLM endpoint (originally HF Inference) proved
 unreliable (intermittent httpx.StreamClosed), so this keeps the typing-effect UX
 while removing the flaky dependency — the LLM call is the same one validated at
 30/30 in the eval harness.
@@ -40,7 +40,7 @@ class ChatRequest(BaseModel):
 def health() -> dict:
     try:
         n = len(get_retriever()._metadata)
-        return {"status": "ok", "indexed_entries": n, "model": settings.hf_model}
+        return {"status": "ok", "indexed_entries": n, "model": settings.llm_model}
     except Exception as e:  # index missing / not built yet
         return {"status": "degraded", "error": str(e)}
 

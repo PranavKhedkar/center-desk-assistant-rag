@@ -6,7 +6,7 @@ original app so the assistant refuses to invent procedures.
 
 from collections.abc import Iterator
 
-from huggingface_hub import InferenceClient
+from openai import OpenAI
 
 from app.config import settings
 from app.retriever import RetrievedDoc, get_retriever
@@ -25,10 +25,10 @@ def _build_messages(context: str, question: str) -> list[dict]:
     ]
 
 
-def _client() -> InferenceClient:
-    if not settings.hf_token:
-        raise RuntimeError("HF token not set. Add HF_TOKEN to backend/.env")
-    return InferenceClient(api_key=settings.hf_token)
+def llm_client() -> OpenAI:
+    if not settings.llm_api_key:
+        raise RuntimeError("LLM API key not set. Add GROQ_API_KEY to backend/.env")
+    return OpenAI(api_key=settings.llm_api_key, base_url=settings.llm_base_url)
 
 
 def _messages_for(question: str) -> list[dict]:
@@ -42,8 +42,8 @@ def answer_stream(question: str) -> Iterator[str]:
     nothing extra if no context passes the threshold — the model then states it
     lacks the info."""
     messages = _messages_for(question)
-    stream = _client().chat.completions.create(
-        model=settings.hf_model,
+    stream = llm_client().chat.completions.create(
+        model=settings.llm_model,
         messages=messages,
         stream=True,
     )
@@ -60,8 +60,8 @@ def answer_text(question: str) -> str:
     """Return the full answer in one (non-streaming) call. Used by batch eval,
     where streaming adds flakiness without benefit."""
     messages = _messages_for(question)
-    resp = _client().chat.completions.create(
-        model=settings.hf_model,
+    resp = llm_client().chat.completions.create(
+        model=settings.llm_model,
         messages=messages,
         stream=False,
     )

@@ -18,6 +18,6 @@ Endpoints:
 - `POST /chat` — `{ "message": "..." }` → Server-Sent Event stream of answer tokens
 
 ## Required Space secrets (Settings → Variables and secrets)
-- `HF_TOKEN` (secret) — Hugging Face Inference API token for the LLM.
+- `GROQ_API_KEY` (secret) — Groq API key for the LLM.
 - `CORS_ORIGINS` (variable) — your deployed frontend origin, e.g.
   `https://your-app.vercel.app` (comma-separate multiple).

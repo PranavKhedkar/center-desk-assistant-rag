@@ -13,7 +13,7 @@ Two layers of metrics:
 2. Generation quality (optional, costs LLM calls) — pass --judge
    - faithfulness : is the generated answer grounded in the retrieved context?
    - correctness  : does it match the reference answer?
-   Judged by the same free HF model (LLM-as-judge).
+   Judged by an LLM (OpenAI gpt-4o-mini by default, or the Groq generator).
 
 Run from the backend/ directory:
     python -m eval.run_eval                 # retrieval + guardrail only (free)
@@ -151,28 +151,26 @@ def _judge_one(client, model: str, question, context, answer, reference) -> dict
 
 def _build_judge(provider: str):
     """Return (client, model) for the judge. The generator is always the free
-    HF model; the JUDGE is independent — preferably a stronger model so the
+    Groq model; the JUDGE is independent — preferably a stronger model so the
     grades are trustworthy (using the same weak model to generate and grade is
     an anti-pattern: weak discrimination + self-preference bias)."""
     if provider == "openai":
         from openai import OpenAI
 
         if not settings.openai_api_key:
-            raise RuntimeError("OPENAI_API_KEY not set — add it to backend/.env or use --judge-provider hf")
+            raise RuntimeError("OPENAI_API_KEY not set — add it to backend/.env or use --judge-provider groq")
         return OpenAI(api_key=settings.openai_api_key), settings.judge_model
 
-    from huggingface_hub import InferenceClient
+    from app.rag import llm_client
 
-    if not settings.hf_token:
-        raise RuntimeError("HF token not set — add HF_TOKEN to backend/.env")
-    return InferenceClient(api_key=settings.hf_token), settings.hf_model
+    return llm_client(), settings.llm_model
 
 
 def evaluate_generation(provider: str = "openai", limit: int | None = None) -> dict:
     from app.rag import answer_text
 
-    if not settings.hf_token:
-        raise RuntimeError("HF token not set — the generator needs it. Add HF_TOKEN to backend/.env")
+    if not settings.llm_api_key:
+        raise RuntimeError("LLM API key not set — the generator needs it. Add GROQ_API_KEY to backend/.env")
 
     client, judge_model = _build_judge(provider)
     retriever = get_retriever()
@@ -183,7 +181,7 @@ def evaluate_generation(provider: str = "openai", limit: int | None = None) -> d
     for item in items:
         docs = retriever.search_filtered(item["query"])
         context = "\n\n".join(d.text for d in docs)
-        # The free HF generator is occasionally flaky; one bad call shouldn't
+        # The free-tier generator is occasionally flaky (e.g. rate limits); one bad call shouldn't
         # sink the whole run. Retry once, then record the item as an error.
         answer = None
         for _ in range(2):
@@ -214,7 +212,7 @@ def evaluate_generation(provider: str = "openai", limit: int | None = None) -> d
         "n_errors": errors,
         "judge_provider": provider,
         "judge_model": judge_model,
-        "generator_model": settings.hf_model,
+        "generator_model": settings.llm_model,
         "faithfulness": round(faithful / scored, 3) if scored else None,
         "correctness": round(correct / scored, 3) if scored else None,
         "per_item": per_item,
@@ -227,7 +225,7 @@ def main() -> None:
     parser.add_argument("--judge", action="store_true", help="also run LLM-judged generation eval (uses the LLM)")
     parser.add_argument(
         "--judge-provider",
-        choices=["openai", "hf"],
+        choices=["openai", "groq"],
         default="openai",
         help="which model grades the answers (default: openai — stronger, independent judge)",
     )

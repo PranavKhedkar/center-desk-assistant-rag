@@ -59,7 +59,8 @@ git push
 
 ### 1c. Set the Space secrets
 On the Space page → **Settings** → **Variables and secrets**:
-- `HF_TOKEN` — **secret** — your HF Inference token (the LLM uses it).
+- `GROQ_API_KEY` — **secret** — your Groq API key (the LLM uses it; free at
+  https://console.groq.com/keys).
 - `CORS_ORIGINS` — **variable** — leave as a placeholder for now (e.g.
   `http://localhost:3000`); you'll set the real Vercel URL in step 3.
 

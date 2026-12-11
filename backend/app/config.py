@@ -34,16 +34,20 @@ class Settings(BaseSettings):
     # ~0.645, so 0.7 gives 0 false refusals and 100% off-topic refusal.
     score_threshold: float = 0.7
 
-    # --- LLM (Hugging Face Inference, free tier) --------------------------
-    # Accept either HF_TOKEN or the legacy API_KEY env var.
-    hf_token: str | None = Field(
-        default=None, validation_alias=AliasChoices("HF_TOKEN", "API_KEY")
+    # --- LLM (Groq, free tier; any OpenAI-compatible endpoint works) ------
+    # Groq serves open models (default: gpt-oss-20b) on a free tier with an OpenAI-compatible API.
+    # To use another provider, point LLM_BASE_URL / LLM_MODEL elsewhere.
+    llm_api_key: str | None = Field(
+        default=None, validation_alias=AliasChoices("GROQ_API_KEY", "LLM_API_KEY")
     )
-    hf_model: str = "meta-llama/Llama-3.1-8B-Instruct"
+    llm_base_url: str = Field(
+        default="https://api.groq.com/openai/v1", validation_alias="LLM_BASE_URL"
+    )
+    llm_model: str = Field(default="openai/gpt-oss-20b", validation_alias="LLM_MODEL")
 
     # --- Evaluation judge (LLM-as-judge) ----------------------------------
     # The judge is independent from the generator: a stronger model grades the
-    # free HF model's answers. Runs offline at eval time only, so cost is tiny.
+    # free Groq model's answers. Runs offline at eval time only, so cost is tiny.
     openai_api_key: str | None = None
     judge_model: str = "gpt-4o-mini"
 
