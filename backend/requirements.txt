@@ -5,5 +5,5 @@ faiss-cpu
 pandas
 pydantic-settings
 sse-starlette
-huggingface-hub
+openai
 python-dotenv

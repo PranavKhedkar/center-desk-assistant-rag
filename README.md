@@ -13,7 +13,7 @@ app: a **FastAPI** Python service does the retrieval + generation, and a
 │  (frontend/)         │ ◀───────  token stream  ─────────   │  (backend/)            │
 └─────────────────────┘                                     │   ├─ fastembed (local) │
                                                              │   ├─ FAISS (cosine)    │
-                                                             │   └─ HF Inference LLM  │
+                                                             │   └─ Groq LLM (free)   │
                                                              └──────────────────────┘
 ```
 
@@ -24,7 +24,7 @@ app: a **FastAPI** Python service does the retrieval + generation, and a
 - **Guardrail:** the LLM answers **only** from retrieved context; off-topic
   questions (cosine score below the threshold) are refused rather than
   hallucinated.
-- **LLM:** Hugging Face Inference API (free tier), streamed token-by-token.
+- **LLM:** `gpt-oss-20b` via Groq (free tier, OpenAI-compatible API), streamed to the browser word-by-word.
 - **Knowledge base:** `backend/data/Center_Desk_Manual.csv` (220 Q&A entries).
 
 ## Repository layout
@@ -54,7 +54,7 @@ python -m venv .venv && .venv\Scripts\activate     # Windows
 pip install -r requirements.txt
 
 # Configure secrets
-copy .env.example .env        # then add your HF_TOKEN
+copy .env.example .env        # then add your GROQ_API_KEY
 
 # Build the vector index (downloads the embedding model once)
 python -m app.ingest
@@ -97,7 +97,7 @@ Two layers:
 - **Retrieval & guardrail** (deterministic, free): hit@1, hit@3, MRR, and how
   reliably off-topic questions are refused.
 - **Generation quality** (`--judge`): an **independent, stronger LLM judge**
-  (OpenAI `gpt-4o-mini`) grades the free HF generator's answers for
+  (OpenAI `gpt-4o-mini`) grades the free Groq generator's answers for
   *faithfulness* (grounded in retrieved context) and *correctness* (matches the
   reference). Using a separate, stronger judge avoids the self-preference bias
   of letting a model grade itself.
@@ -106,7 +106,7 @@ Two layers:
 cd backend
 python -m eval.run_eval                         # retrieval + guardrail (free)
 python -m eval.run_eval --judge                 # + OpenAI-judged generation
-python -m eval.run_eval --judge --judge-provider hf   # judge with the free model instead
+python -m eval.run_eval --judge --judge-provider groq # judge with the free model instead
 ```
 
 Latest results (30 in-scope, 6 out-of-scope):
